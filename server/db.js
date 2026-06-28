@@ -1,29 +1,29 @@
-const Database = require("better-sqlite3");
-const path = require("path");
+const { createClient } = require("@supabase/supabase-js");
 
-const db = new Database(path.join(__dirname, "ebbb.sqlite"));
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_ANON_KEY
+);
 
-db.exec(`
-  CREATE TABLE IF NOT EXISTS fasit (
-    id INTEGER PRIMARY KEY CHECK (id = 1),
-    data TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-  );
-`);
-
-function getFasit() {
-  const row = db.prepare("SELECT data FROM fasit WHERE id = 1").get();
-  return row ? JSON.parse(row.data) : null;
+async function getFasit() {
+  const { data, error } = await supabase
+    .from("fasit")
+    .select("data")
+    .eq("id", 1)
+    .single();
+  if (error && error.code === "PGRST116") return null;
+  if (error) throw new Error(error.message);
+  return data.data;
 }
 
-function setFasit(data) {
+async function setFasit(fasitData) {
   const now = new Date().toISOString();
-  data.updatedAt = now;
-  db.prepare(`
-    INSERT INTO fasit (id, data, updated_at) VALUES (1, ?, ?)
-    ON CONFLICT(id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at
-  `).run(JSON.stringify(data), now);
-  return data;
+  fasitData.updatedAt = now;
+  const { error } = await supabase
+    .from("fasit")
+    .upsert({ id: 1, data: fasitData, updated_at: now });
+  if (error) throw new Error(error.message);
+  return fasitData;
 }
 
 module.exports = { getFasit, setFasit };
