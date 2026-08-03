@@ -155,6 +155,44 @@ function FasitSelect({ value, options, onChange, locked, noneLabel }) {
   );
 }
 
+function MultiChipSelect({ values, options, onChange, locked }) {
+  const selected = Array.isArray(values) ? values : values ? [values] : [];
+  const toggle = (opt) => {
+    if (locked) return;
+    const next = selected.includes(opt)
+      ? selected.filter((v) => v !== opt)
+      : [...selected, opt];
+    onChange(next.length === 0 ? null : next);
+  };
+  return (
+    <div>
+      {options.map((opt) => {
+        const on = selected.includes(opt);
+        return (
+          <span key={opt} onClick={() => toggle(opt)} style={{
+            display: "inline-block", padding: "4px 10px", margin: "2px 3px",
+            borderRadius: 4, fontSize: 13, cursor: locked ? "default" : "pointer",
+            userSelect: "none",
+            background: on ? "rgba(62,124,79,.14)" : "rgba(43,33,24,.05)",
+            border: `1px solid ${on ? "#3E7C4F" : "rgba(43,33,24,.3)"}`,
+            color: on ? "#2F6440" : "var(--blekk)",
+          }}>
+            {on ? "✓ " : ""}{opt}
+          </span>
+        );
+      })}
+      {selected.length > 0 && !locked && (
+        <span onClick={() => onChange(null)} style={{
+          display: "inline-block", padding: "4px 10px", margin: "2px 3px",
+          borderRadius: 4, fontSize: 12, cursor: "pointer", userSelect: "none",
+          background: "rgba(169,58,46,.1)", border: "1px solid #A93A2E", color: "#8F2F25",
+        }}>✕ nullstill</span>
+      )}
+      {selected.length === 0 && <span style={{ fontSize: 12, color: "var(--mute)", marginLeft: 4 }}>— ikke avgjort —</span>}
+    </div>
+  );
+}
+
 function FasitPanel({ fasit, onSave, isMod, setIsMod }) {
   const [pin, setPin] = useState("");
   const [pinErr, setPinErr] = useState("");
@@ -252,11 +290,13 @@ function FasitPanel({ fasit, onSave, isMod, setIsMod }) {
       ].map(([key, lbl, opts]) => (
         <div key={key} className="frow">
           <label>{lbl}</label>
-          <FasitSelect value={fasit[key]} options={opts} locked={locked} onChange={(v) => update((f) => { f[key] = v; })} />
+          {["mostGoals", "fewestConceded", "mostConceded"].includes(key)
+            ? <MultiChipSelect values={fasit[key]} options={opts} locked={locked} onChange={(v) => update((f) => { f[key] = v; })} />
+            : <FasitSelect value={fasit[key]} options={opts} locked={locked} onChange={(v) => update((f) => { f[key] = v; })} />}
         </div>
       ))}
 
-      <h3 className="h">Priser</h3>
+      <h3 className="h">Priser <span className="hsub">velg én eller flere ved delt førsteplass</span></h3>
       {[
         ["topscorer", "Toppscorer"],
         ["assist", "Assistkonge"],
@@ -266,7 +306,7 @@ function FasitPanel({ fasit, onSave, isMod, setIsMod }) {
       ].map(([key, lbl]) => (
         <div key={key} className="frow">
           <label>{lbl}</label>
-          <FasitSelect value={fasit[key]} options={awardOptions[key]} locked={locked} onChange={(v) => update((f) => { f[key] = v; })} />
+          <MultiChipSelect values={fasit[key]} options={awardOptions[key]} locked={locked} onChange={(v) => update((f) => { f[key] = v; })} />
         </div>
       ))}
 

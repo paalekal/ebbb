@@ -10,7 +10,9 @@ const eq = (a, b) =>
 
 function scoreItem(label, pick, pickVal, fasitVal, pts) {
   if (fasitVal == null) return { label, pick, state: "pending", pts: 0, max: pts };
-  const ok = fasitVal !== NONE && eq(pickVal, fasitVal);
+  if (fasitVal === NONE) return { label, pick, state: "wrong", pts: 0, max: 0 };
+  const answers = Array.isArray(fasitVal) ? fasitVal : [fasitVal];
+  const ok = answers.some((v) => eq(pickVal, v));
   return { label, pick, state: ok ? "right" : "wrong", pts: ok ? pts : 0, max: 0 };
 }
 
